@@ -1,0 +1,94 @@
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local player = Players.LocalPlayer
+
+local enabled = false
+local SPEED = 27
+local speedConn
+-- Morado neón / lila neón
+local ORANGE_THEME = Color3.fromRGB(180, 0, 255)
+
+local function getChar()
+    local c = player.Character or player.CharacterAdded:Wait()
+    return c, c:WaitForChild("HumanoidRootPart"), c:FindFirstChildWhichIsA("Humanoid")
+end
+
+local function startSpeed()
+    if speedConn then return end
+    speedConn = RunService.Heartbeat:Connect(function()
+        local _, hrp, hum = getChar()
+        if not hrp or not hum then return end
+        local move = hum.MoveDirection
+        local dir = move.Magnitude > 0.1 and move.Unit or Vector3.zero
+        if dir.Magnitude > 0 then
+            hrp.AssemblyLinearVelocity = Vector3.new(dir.X * SPEED, hrp.AssemblyLinearVelocity.Y, dir.Z * SPEED)
+        end
+    end)
+end
+
+local function stopSpeed()
+    if speedConn then speedConn:Disconnect(); speedConn = nil end
+end
+
+local ScreenGui = Instance.new("ScreenGui", player:WaitForChild("PlayerGui"))
+ScreenGui.Name = "GigiBoosterGUI"
+ScreenGui.ResetOnSpawn = false
+
+local Main = Instance.new("Frame", ScreenGui)
+Main.Size = UDim2.new(0, 140, 0, 95)
+Main.Position = UDim2.new(1, -153, 0.29, 0)
+Main.BackgroundColor3 = Color3.fromRGB(10, 10, 10)
+Instance.new("UICorner", Main).CornerRadius = UDim.new(0, 10)
+local Stroke = Instance.new("UIStroke", Main)
+Stroke.Thickness = 2
+Stroke.Color = ORANGE_THEME
+
+local Title = Instance.new("TextLabel", Main)
+Title.Size = UDim2.new(1, -10, 0, 26)
+Title.Position = UDim2.new(0, 5, 0, 5)
+Title.BackgroundTransparency = 1
+Title.Text = "GIGI BOOSTER"
+Title.TextColor3 = Color3.new(1, 1, 1)
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 13
+Title.Parent = Main
+
+local SpeedBox = Instance.new("TextBox", Main)
+SpeedBox.Size = UDim2.new(1, -24, 0, 26)
+SpeedBox.Position = UDim2.new(0, 12, 0, 36)
+SpeedBox.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+SpeedBox.Text = "27"
+SpeedBox.TextColor3 = Color3.new(1, 1, 1)
+Instance.new("UICorner", SpeedBox).CornerRadius = UDim.new(0, 6)
+Instance.new("UIStroke", SpeedBox).Color = ORANGE_THEME
+
+SpeedBox:GetPropertyChangedSignal("Text"):Connect(function()
+    local val = tonumber(SpeedBox.Text)
+    if val then SPEED = val end
+end)
+
+local Toggle = Instance.new("Frame", Main)
+Toggle.Size = UDim2.new(0, 50, 0, 22)
+Toggle.Position = UDim2.new(0.5, -25, 1, -30)
+Toggle.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+Instance.new("UICorner", Toggle).CornerRadius = UDim.new(1, 0)
+
+local Knob = Instance.new("Frame", Toggle)
+Knob.Size = UDim2.new(0, 18, 0, 18)
+Knob.Position = UDim2.new(0, 2, 0.5, -9)
+Knob.BackgroundColor3 = Color3.new(1, 1, 1)
+Instance.new("UICorner", Knob).CornerRadius = UDim.new(1, 0)
+
+Toggle.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        enabled = not enabled
+        TweenService:Create(Knob, TweenInfo.new(0.2), {
+            Position = enabled and UDim2.new(1, -20, 0.5, -9) or UDim2.new(0, 2, 0.5, -9)
+        }):Play()
+        TweenService:Create(Toggle, TweenInfo.new(0.2), {
+            BackgroundColor3 = enabled and ORANGE_THEME or Color3.fromRGB(50, 50, 50)
+        }):Play()
+        if enabled then startSpeed() else stopSpeed() end
+    end
+end)
